@@ -45,15 +45,15 @@ def cmd_stats(args: argparse.Namespace) -> int:
     rt_exists.sort(key=lambda entry: entry.request_time_s or 0)
     rt_p95_cnt = int(0.95 * len(rt_exists))
     rt_p99_cnt = int(0.99 * len(rt_exists))
-    if rt_exists and rt_exists[rt_p95_cnt].request_time_s is not None:
-        rt_p99_ms = rt_exists[rt_p95_cnt].request_time_s * 1000
-    else:
-        rt_p99_ms = None
-
-    if rt_exists and rt_exists[rt_p99_cnt].request_time_s is not None:
-        rt_p95_ms = rt_exists[rt_p99_cnt].request_time_s * 1000
-    else:
-        rt_p95_ms = None
+    rt_p95_ms = None
+    rt_p99_ms = None
+    if rt_exists:
+        p95_entry = rt_exists[rt_p95_cnt]
+        if p95_entry.request_time_s is not None:
+            rt_p95_ms = p95_entry.request_time_s * 1000
+        p99_entry = rt_exists[rt_p99_cnt]
+        if p99_entry.request_time_s is not None:
+            rt_p99_ms = p99_entry.request_time_s * 1000
 
     status_count_dict = dict(sorted(status_count.items()))
     sorted_paths_count = sorted(paths_count.items(), key=lambda x: x[1], reverse=True)
@@ -132,11 +132,12 @@ def cmd_hist(args: argparse.Namespace) -> int:
     histogram: DefaultDict[str, int] = defaultdict(int)
     bs = args.bucket_ms
     for entry in rt_exists:
-        rt = entry.request_time_s * 1000
-        start = int(rt // bs * bs)
-        end = start + bs
-        time = f"{start}-{end}"
-        histogram[time] += 1
+        if entry.request_time_s is not None:
+            rt = entry.request_time_s * 1000
+            start = int(rt // bs * bs)
+            end = start + bs
+            time = f"{start}-{end}"
+            histogram[time] += 1
 
     if args.json:
         print(json.dumps(histogram, indent=2))
