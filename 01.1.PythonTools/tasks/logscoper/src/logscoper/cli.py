@@ -41,23 +41,27 @@ def cmd_stats(args: argparse.Namespace) -> int:
         rt_sum *= 1000
         rt_avg_ms = rt_sum / len(rt_exists)
 
+    rt_exists.sort(key=lambda entry: entry.request_time_s or 0)
     rt_p95_cnt = int(0.95 * len(rt_exists))
     rt_p99_cnt = int(0.99 * len(rt_exists))
-    rt_p95_ms = None
-    rt_p99_ms = None
-    rt_exists.sort(key=lambda entry: entry.request_time_s)
-    if rt_exists:
-        rt_p95_ms = rt_exists[rt_p95_cnt].request_time_s * 1000
-        rt_p99_ms = rt_exists[rt_p99_cnt].request_time_s * 1000
+    if rt_exists and rt_exists[rt_p95_cnt].request_time_s is not None:
+        rt_p99_ms = rt_exists[rt_p95_cnt].request_time_s * 1000
+    else:
+        rt_p99_ms = None
 
-    status_count = dict(sorted(status_count.items()))
+    if rt_exists and rt_exists[rt_p99_cnt].request_time_s is not None:
+        rt_p95_ms = rt_exists[rt_p99_cnt].request_time_s * 1000
+    else:
+        rt_p95_ms = None
+
+    status_count_dict = dict(sorted(status_count.items()))
     sorted_paths_count = sorted(paths_count.items(), key=lambda x: x[1], reverse=True)
     top_paths = sorted_paths_count[:args.top]
 
     if args.json:
         result = {
             "total": total,
-            "status": status_count,
+            "status": status_count_dict,
             "rt_avg_ms": rt_avg_ms,
             "rt_p95_ms": rt_p95_ms,
             "rt_p99_ms": rt_p99_ms,
@@ -71,8 +75,8 @@ def cmd_stats(args: argparse.Namespace) -> int:
 
         print(f"Total: {total}")
         print("By status:")
-        for status in sorted(status_count.keys()):
-            print(f"  {status}: {status_count[status]}")
+        for status in sorted(status_count_dict.keys()):
+            print(f"  {status}: {status_count_dict[status]}")
 
         print(f"Avg RT (ms): {avg_rt}")
         print(f"P95 RT (ms): {p95}")
@@ -122,7 +126,7 @@ def cmd_hist(args: argparse.Namespace) -> int:
         print("All logs do not have request time")
         return 3
 
-    histogram = defaultdict(int)
+    histogram: DefaultDict[str, int] = defaultdict(int)
     bs = args.bucket_ms
     for entry in rt_exists:
         rt = entry.request_time_s * 1000
