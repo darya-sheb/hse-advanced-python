@@ -37,14 +37,14 @@ def match_grep(entry: LogEntry, grep_request: str) -> bool:
 
 
 def filter_options(entries: List[LogEntry],
-                   since: Optional[str],
-                   until: Optional[str],
-                   status: Optional[str],
-                   grep: Optional[str]) -> List[LogEntry]:
+                   since: str,
+                   until: str,
+                   status: str,
+                   grep: str) -> List[LogEntry]:
     result = []
     functions = [match_since, match_until, match_status, match_grep]
     args = [since, until, status, grep]
     for entry in entries:
-        if all(functions[i](entry, args[i]) for i in range(4) if args[i] is not None):
+        if all(functions[i](entry, args[i]) for i in range(4) if args[i]):
             result.append(entry)
     return result

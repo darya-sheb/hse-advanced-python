@@ -1,7 +1,7 @@
 from __future__ import annotations
 import argparse
 import sys
-from typing import Optional
+from typing import Optional, DefaultDict
 from .reader import read_logs_file
 from .options import filter_options
 from collections import defaultdict
@@ -22,10 +22,9 @@ def cmd_stats(args: argparse.Namespace) -> int:
 
     total = len(filtered_entries)
 
-    status_count = defaultdict(int)
-    paths_count = defaultdict(int)
-    rt_sum = 0
-    rt_cnt = 0
+    status_count: DefaultDict[int, int] = defaultdict(int)
+    paths_count: DefaultDict[str, int] = defaultdict(int)
+    rt_sum = 0.0
 
     rt_avg_ms = None
     rt_exists = []
@@ -36,10 +35,9 @@ def cmd_stats(args: argparse.Namespace) -> int:
 
         if entry.request_time_s is not None:
             rt_sum += entry.request_time_s
-            rt_cnt += 1
             rt_exists.append(entry)
 
-    if rt_cnt > 0:
+    if len(rt_exists) > 0:
         rt_sum *= 1000
         rt_avg_ms = rt_sum / len(rt_exists)
 
