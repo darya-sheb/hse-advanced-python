@@ -6,7 +6,6 @@ from .reader import read_logs_file
 from .options import filter_options
 from collections import defaultdict
 import json
-from pathlib import Path
 
 
 def cmd_stats(args: argparse.Namespace) -> int:

@@ -22,7 +22,6 @@ def match_until(entry: LogEntry, time_request: str) -> bool:
 
 def match_status(entry: LogEntry, statuses_request: str) -> bool:
     statuses = statuses_request.split(',')
-    parse_statuses = []
     for status in statuses:
         if status.endswith('x'):
             if int(status[:-2]) * 100 <= entry.status < (int(status[:-2]) + 1) * 100:
