@@ -1,5 +1,6 @@
 import pytest
-import testlib
+
+from tools.testlib import testlib
 
 from testlib_test import sum_two_numbers
 
