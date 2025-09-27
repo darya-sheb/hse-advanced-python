@@ -2,37 +2,150 @@ from __future__ import annotations
 import argparse
 import sys
 from typing import Optional
-import re
-
-
-LOG_RE = re.compile(
-    r'(?P<ip>\S+)\s+\S+\s+\S+\s+\[(?P<ts>[^\]]+)\]\s+'
-    r'"(?P<method>[A-Z]+)\s+(?P<path>.*?)(?:\s+HTTP/\d\.\d)?"\s+'
-    r'(?P<status>\d{3})\s+(?P<bytes>\S+)'
-    r'(?:\s+"[^"]*"\s+"[^"]*")?'
-    r'(?:\s+(?P<rt>\d+\.\d+)|\s+rt=(?P<rt_kv>\d+\.\d+))?'
-)
-
-
-RT_KV_RE = re.compile(r'(?:^|\s)rt=(?P<rt>\d+\.\d+)\b')
+from .reader import read_logs_file
+from .options import filter_options
+from collections import defaultdict
+import json
+from pathlib import Path
 
 
 def cmd_stats(args: argparse.Namespace) -> int:
-    # TODO: реализовать статистику по логу
-    print("stats not implemented yet", file=sys.stderr)
-    return 1
+    try:
+        entries = read_logs_file(args.path)
+    except FileNotFoundError as err:
+        print(f"Error: {err}", file=sys.stderr)
+        return 2
+
+    try:
+        filtered_entries = filter_options(entries, args.since, args.until, args.status, args.grep)
+    except ValueError as err:
+        print(f"Error: {err}", file=sys.stderr)
+        return 2
+
+    total = len(filtered_entries)
+
+    status_count = defaultdict(int)
+    paths_count = defaultdict(int)
+    rt_sum = 0
+    rt_cnt = 0
+
+    rt_avg_ms = None
+    rt_exists = []
+    for i in range(1, total + 1):
+        entry = filtered_entries[i - 1]
+        status_count[entry.status] += 1
+        paths_count[entry.path] += 1
+
+        if entry.request_time_s is not None:
+            rt_sum += entry.request_time_s
+            rt_cnt += 1
+            rt_exists.append(entry)
+
+    if rt_cnt > 0:
+        rt_sum *= 1000
+        rt_avg_ms = rt_sum / len(rt_exists)
+
+    rt_p95_cnt = int(0.95 * len(rt_exists))
+    rt_p99_cnt = int(0.99 * len(rt_exists))
+    rt_p95_ms = None
+    rt_p99_ms = None
+    rt_exists.sort(key=lambda entry: entry.request_time_s)
+    if rt_exists:
+        rt_p95_ms = rt_exists[rt_p95_cnt].request_time_s * 1000
+        rt_p99_ms = rt_exists[rt_p99_cnt].request_time_s * 1000
+
+    status_count = dict(sorted(status_count.items()))
+    sorted_paths_count = sorted(paths_count.items(), key=lambda x: x[1], reverse=True)
+    top_paths = sorted_paths_count[:args.top]
+
+    if args.json:
+        result = {
+            "total": total,
+            "status": status_count,
+            "rt_avg_ms": rt_avg_ms,
+            "rt_p95_ms": rt_p95_ms,
+            "rt_p99_ms": rt_p99_ms,
+            "top_paths": [[path, count] for path, count in top_paths]
+        }
+        print(json.dumps(result, indent=2))
+    else:
+        avg_rt = f"{rt_avg_ms:.2f}" if rt_avg_ms is not None else "n/a"
+        p95 = f"{rt_p95_ms:.2f}" if rt_p95_ms is not None else "n/a"
+        p99 = f"{rt_p99_ms:.2f}" if rt_p99_ms is not None else "n/a"
+
+        print(f"Total: {total}")
+        print("By status:")
+        for status in sorted(status_count.keys()):
+            print(f"  {status}: {status_count[status]}")
+
+        print(f"Avg RT (ms): {avg_rt}")
+        print(f"P95 RT (ms): {p95}")
+        print(f"P99 RT (ms): {p99}")
+        print("Top paths:")
+        for path, count in top_paths:
+            print(f"      {count}  {path}")
+    return 0
 
 
 def cmd_filter(args: argparse.Namespace) -> int:
-    # TODO: реализовать фильтрацию логов
-    print("filter not implemented yet", file=sys.stderr)
-    return 1
+    try:
+        entries = read_logs_file(args.path)
+    except FileNotFoundError as err:
+        print(f"Error: {err}", file=sys.stderr)
+        return 2
+
+    try:
+        filtered_entries = [entry.to_string() for entry in
+                            filter_options(entries, args.since, args.until, args.status, args.grep)]
+    except ValueError as err:
+        print(f"Error: {err}", file=sys.stderr)
+        return 2
+
+    if args.out is not None:
+        with open(args.out, 'w') as file:
+            file.writelines(filtered_entries)
+    else:
+        for entry in filtered_entries:
+            print(entry)
+    return 0
 
 
 def cmd_hist(args: argparse.Namespace) -> int:
-    # TODO: реализовать построение гистограммы
-    print("hist not implemented yet", file=sys.stderr)
-    return 1
+    try:
+        entries = read_logs_file(args.path)
+    except FileNotFoundError as err:
+        print(f"Error: {err}", file=sys.stderr)
+        return 2
+
+    try:
+        filtered_entries = filter_options(entries, args.since, args.until, args.status, args.grep)
+    except ValueError as err:
+        print(f"Error: {err}", file=sys.stderr)
+        return 2
+
+    rt_exists = [entry for entry in filtered_entries if entry.request_time_s is not None]
+    if args.strict and not rt_exists:
+        print("All logs do not have request time")
+        return 3
+
+    histogram = defaultdict(int)
+    bs = args.bucket_ms
+    for entry in rt_exists:
+        rt = entry.request_time_s * 1000
+        start = int(rt // bs * bs)
+        end = start + bs
+        time = f"{start}-{end}"
+        histogram[time] += 1
+
+    if args.json:
+        print(json.dumps(histogram, indent=2))
+    else:
+        sorted_buckets = sorted(histogram.items(), key=lambda x: int(x[0].split('-')[0]))
+        for time, count in sorted_buckets:
+            h = '#' * count
+            print(f"{time:>12}: {h} {count}")
+
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:

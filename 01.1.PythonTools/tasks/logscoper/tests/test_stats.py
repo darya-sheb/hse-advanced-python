@@ -30,21 +30,21 @@ def test_stats_json(sample_log, capsys):
 
 def test_stats_filters_since_until_status_grep(sample_log, capsys):
     assert (
-        main(
-            [
-                "stats",
-                "--path",
-                str(sample_log),
-                "--since",
-                "2000-10-10T13:55:39+00:00",
-                "--status",
-                "5xx",
-                "--grep",
-                "^/boom",
-                "--json",
-            ]
-        )
-        == 0
+            main(
+                [
+                    "stats",
+                    "--path",
+                    str(sample_log),
+                    "--since",
+                    "2000-10-10T13:55:39+00:00",
+                    "--status",
+                    "5xx",
+                    "--grep",
+                    "^/boom",
+                    "--json",
+                ]
+            )
+            == 0
     )
     data = json.loads(capsys.readouterr().out)
     assert data["total"] == 1 and data["status"]["500"] == 1
@@ -53,17 +53,17 @@ def test_stats_filters_since_until_status_grep(sample_log, capsys):
 
 def test_stats_empty_after_filters(sample_log, capsys):
     assert (
-        main(
-            [
-                "stats",
-                "--path",
-                str(sample_log),
-                "--since",
-                "2099-01-01T00:00:00+00:00",
-                "--json",
-            ]
-        )
-        == 0
+            main(
+                [
+                    "stats",
+                    "--path",
+                    str(sample_log),
+                    "--since",
+                    "2099-01-01T00:00:00+00:00",
+                    "--json",
+                ]
+            )
+            == 0
     )
     data = json.loads(capsys.readouterr().out)
     assert data["total"] == 0
