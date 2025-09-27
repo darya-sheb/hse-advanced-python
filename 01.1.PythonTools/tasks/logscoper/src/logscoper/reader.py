@@ -2,6 +2,7 @@ from typing import List
 from .model import LogEntry
 from pathlib import Path
 from .parser import parse_log
+import sys
 
 
 def read_logs_file(path: str) -> List[LogEntry]:

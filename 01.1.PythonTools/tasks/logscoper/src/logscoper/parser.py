@@ -20,32 +20,32 @@ def parse_log(line: str) -> Optional[LogEntry]:
 
     groups = match.groupdict()
     try:
-        ts_str = groups['ts']
-        ts = datetime.strptime(ts_str, '%d/%b/%Y:%H:%M:%S %z')
+        ts_str = groups["ts"]
+        ts = datetime.strptime(ts_str, "%d/%b/%Y:%H:%M:%S %z")
     except ValueError:
         return None
 
     try:
-        status = int(groups['status'])
+        status = int(groups["status"])
     except (ValueError, TypeError):
         return None
 
     bytes_sent = None
-    if groups['bytes'] != '-':
+    if groups["bytes"] != '-':
         try:
-            bytes_sent = int(groups['bytes'])
+            bytes_sent = int(groups["bytes"])
         except ValueError:
             pass
 
     request_time = None
-    if groups['rt']:
+    if groups["rt"]:
         try:
-            request_time = float(groups['rt'])
+            request_time = float(groups["rt"])
         except (ValueError, TypeError):
             pass
-    elif groups['rt_kv']:
+    elif groups["rt_kv"]:
         try:
-            request_time = float(groups['rt_kv'])
+            request_time = float(groups["rt_kv"])
         except (ValueError, TypeError):
             pass
     else:
@@ -53,15 +53,15 @@ def parse_log(line: str) -> Optional[LogEntry]:
         rt_match = RT_KV_RE.search(line)
         if rt_match:
             try:
-                request_time = float(rt_match.group('rt'))
+                request_time = float(rt_match.group("rt"))
             except (ValueError, TypeError):
                 pass
 
     log_entry = LogEntry(
-        ip=groups['ip'],
+        ip=groups["ip"],
         ts=ts,
-        method=groups['method'],
-        path=groups['path'],
+        method=groups["method"],
+        path=groups["path"],
         status=status,
         bytes_sent=bytes_sent,
         request_time_s=request_time

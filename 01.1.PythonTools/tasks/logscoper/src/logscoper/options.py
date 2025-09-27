@@ -6,9 +6,9 @@ import re
 
 def parse_time(time: str) -> datetime:
     if (':' in time.split('T')[-1]) and ('+' not in time) and ('Z' not in time):
-        time += '+00:00'
+        time += "+00:00"
     elif time.endswith('Z'):
-        time = time[:-1] + '+00:00'
+        time = time[:-1] + "+00:00"
     return datetime.fromisoformat(time)
 
 
@@ -23,7 +23,7 @@ def match_until(entry: LogEntry, time_request: str) -> bool:
 def match_status(entry: LogEntry, statuses_request: str) -> bool:
     statuses = statuses_request.split(',')
     for status in statuses:
-        if status.endswith('x'):
+        if status.endswith("xx"):
             if int(status[:-2]) * 100 <= entry.status < (int(status[:-2]) + 1) * 100:
                 return True
         else:

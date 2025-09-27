@@ -18,8 +18,7 @@ def cmd_stats(args: argparse.Namespace) -> int:
     try:
         filtered_entries = filter_options(entries, args.since, args.until, args.status, args.grep)
     except ValueError as err:
-        print(f"Error: {err}", file=sys.stderr)
-        return 2
+        sys.exit(1)
 
     total = len(filtered_entries)
 
@@ -94,11 +93,10 @@ def cmd_filter(args: argparse.Namespace) -> int:
         return 2
 
     try:
-        filtered_entries = [entry.to_string() for entry in
+        filtered_entries = [entry.to_string() + "\n" for entry in
                             filter_options(entries, args.since, args.until, args.status, args.grep)]
     except ValueError as err:
-        print(f"Error: {err}", file=sys.stderr)
-        return 2
+        sys.exit(1)
 
     if args.out is not None:
         with open(args.out, 'w') as file:
@@ -119,8 +117,7 @@ def cmd_hist(args: argparse.Namespace) -> int:
     try:
         filtered_entries = filter_options(entries, args.since, args.until, args.status, args.grep)
     except ValueError as err:
-        print(f"Error: {err}", file=sys.stderr)
-        return 2
+        sys.exit(1)
 
     rt_exists = [entry for entry in filtered_entries if entry.request_time_s is not None]
     if args.strict and not rt_exists:
@@ -194,7 +191,4 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     result = args.func(args)
-
-    if result != 0:
-        sys.exit(result)
     return result
